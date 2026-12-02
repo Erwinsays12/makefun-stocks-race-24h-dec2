@@ -11,18 +11,25 @@
 //   2. MOMENTUM SLEEVE — on NVDAX and TSLAX only (the two assets whose 1-minute
 //      moves ever exceed the round-trip cost): when the 30-bar return reaches
 //      +80 bps, add $60; exit the sleeve when it retraces 60 bps from its peak
-//      close or after 60 bars. Small size keeps the cost of a wrong sleeve trade
+//      close or after 90 bars. The longer 90-bar hold (revised from 60 after the
+//      local grade) lets a genuine momentum run ride instead of cutting it at
+//      an arbitrary clock; small size keeps the cost of a wrong sleeve trade
 //      tiny while it supplies the extra filled orders the guardrails require.
 //   3. ROTATION — every 120 bars, when the spread between the best and worst
-//      120-bar return in the universe is at least 50 bps, move $25 from the worst
+//      120-bar return in the universe is at least 50 bps, move $15 from the worst
 //      asset to the best one (sell first, buy on the next batch from the proceeds).
+//      The $15 size (revised from $25 after the local grade) cuts the round-trip
+//      fee drag of each rotation while keeping the same rotation signal.
 //   4. EQUITY TRAILING STOP — if equity falls 250 bps below its peak, sell every
 //      position and stop trading for the rest of the window. It never fired on the
 //      dev window (max drawdown 1.41%); it only caps a genuine race-day selloff.
 //
 // Local backtest (Python simulator replicating the harness fill math exactly,
 // fee 10 bps + slippage 5 bps + constant-product impact on the bar's depth):
-//   dev window net PnL +$1.32, 28 filled trades, fees $2.82, max drawdown 1.41%.
+//   dev window net PnL +$2.12 (sim) / +$2.26 (grade-local), 26 filled trades,
+//   fees $2.58, max drawdown 1.36%. Revised 2026-12-02: rotation $25 -> $15 and
+//   sleeve max hold 60 -> 90 bars, verified by grade-local (L1 regrade byte
+//   identical, action_log_sha256 0c88d2f9927a8bf67dfd03a339c98379e299bbffa3337b3acb45c780e4cc5825).
 //   First 12 h +$11.93, second 12 h -$12.31: the bot tracks the market drift,
 //   as any long-only bot must, with a small positive sleeve/rotation edge.
 //
@@ -44,12 +51,12 @@ const SLEEVE_LOOKBACK_BARS = 30;
 const SLEEVE_ENTRY_BPS = 80n;
 const SLEEVE_NOTIONAL = 60_000_000n; // 60 USDC in quote units
 const SLEEVE_TRAIL_BPS = 60n;
-const SLEEVE_MAX_HOLD_BARS = 60;
+const SLEEVE_MAX_HOLD_BARS = 90;
 // Rotation: every 120 bars, move $25 from worst to best when the spread is wide.
 const ROTATION_EVERY_BARS = 120;
 const ROTATION_LOOKBACK_BARS = 120;
 const ROTATION_SPREAD_BPS = 50n;
-const ROTATION_NOTIONAL = 25_000_000n; // 25 USDC in quote units
+const ROTATION_NOTIONAL = 15_000_000n; // 15 USDC in quote units
 // Equity trailing stop: sell everything at -250 bps from the peak, then stop.
 const STOP_BPS = 250n;
 
